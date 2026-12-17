@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typhur integration — spec and plan</title>
+<style>
+  :root { --kalk:#EEF0EC; --vlak:#fff; --steen:#E3E6E1; --lijn:#D6DAD4; --ant:#2E3338; --grijs:#6B7177; --eik:#B9875A; --alarm:#B8432F; }
+  body { margin:0; background:var(--kalk); color:var(--ant); font:15px/1.55 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; } h2 { font-size: 20px; margin: 32px 0 10px; }
+  .sub { color: var(--grijs); margin: 0 0 24px; }
+  .card { background: var(--vlak); border-radius: 18px; padding: 18px 22px; margin: 12px 0; }
+  .warn { border-left: 4px solid var(--alarm); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--lijn); vertical-align: top; }
+  th { color: var(--grijs); font-weight: 600; }
+  code { background: var(--steen); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+  svg { width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>Typhur for Home Assistant</h1>
+<p class="sub">Custom integration <code>typhur</code> · repo cyrilknops/typhur · spec and plan · 2026-12-17</p>
+
+<h2>1. Goal</h2>
+<div class="card">
+  <p>Put the Typhur Sync thermometers (Sync Dual, Sync Quad, Sync One …) in Home Assistant as a normal integration: log in with the Typhur account in the UI, no add-on, no MQTT broker, no YAML.</p>
+  <p>Answers that set the scope: <b>first try the direct cloud route (A); if it does not work, build on top of the add-on's MQTT (B)</b> · own public repo · time to target, done event, set target, card on Thuis · you remove the add-on yourself when the integration works.</p>
+</div>
+
+<h2>2. Data flow (route A)</h2>
+<svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" font-size="13">
+  <rect x="0" y="0" width="900" height="200" rx="18" fill="#fff"/>
+  <g fill="#E3E6E1" stroke="#D6DAD4"><rect x="20" y="40" width="140" height="60" rx="12"/><rect x="220" y="40" width="200" height="60" rx="12"/><rect x="480" y="40" width="190" height="60" rx="12"/></g>
+  <rect x="730" y="40" width="150" height="60" rx="12" fill="#B9875A"/>
+  <g text-anchor="middle" font-weight="700" fill="#2E3338"><text x="90" y="66">Sync Dual</text><text x="320" y="66">Typhur API (HTTPS)</text><text x="575" y="66">AWS IoT (MQTT, mTLS)</text></g>
+  <text x="805" y="66" text-anchor="middle" font-weight="700" fill="#fff">typhur integration</text>
+  <g text-anchor="middle" fill="#6B7177" font-size="11.5"><text x="90" y="86">probes → base → Wi-Fi</text><text x="320" y="86">login, devices, certificate</text><text x="575" y="86">device/…/{id}/pub</text></g>
+  <text x="805" y="86" text-anchor="middle" fill="#fff" font-size="11.5">sensors, events</text>
+  <g stroke="#B9875A" stroke-width="2" fill="none"><path d="M160 70 H220"/><path d="M670 70 H730"/><path d="M805 100 V130 H320 V100"/></g>
+  <text x="560" y="148" text-anchor="middle" fill="#6B7177" font-size="11.5">1 · signed login → 2 · device list + broker address → 3 · client certificate (p12) → 4 · subscribe to the live stream</text>
+  <text x="20" y="184" fill="#6B7177" font-size="11.5">All data goes through the Typhur cloud; there is no local route. The API is not official (known from the Typhur app); it can change without notice.</text>
+</svg>
+
+<h2>3. Behaviour</h2>
+<div class="card"><ul>
+  <li><b>Config flow:</b> e-mail, password, region (EU/US) and country (default BE). The flow logs in and lists the devices; a wrong login or an empty device list gives a clear error. The password is stored only as its MD5 hash (the API uses that form), so a new token can be made when it expires.</li>
+  <li><b>Connection:</b> one AWS IoT connection per account. The subscribe topic comes from the API (<code>subTopics</code>), else it is tried in order (model, type, <code>thermometer</code>); the topic that works is stored. Reconnect with a back-off up to 15 minutes, so a broken setup never hammers the Typhur servers.</li>
+  <li><b>One device per thermometer,</b> probe sensors appear when a probe sends data (2 for the Dual, 4 for the Quad).</li>
+  <li><b>Units:</b> the cloud sends tenths of °F; the integration converts to °C. HA shows °F if the user wants.</li>
+  <li><b>Availability:</b> no message for 10 minutes → the probe values are unavailable (thermometer off or out of range).</li>
+</ul></div>
+
+<h2>4. Entities</h2>
+<div class="card"><table>
+  <tr><th>Entity</th><th>Per</th><th>Source</th></tr>
+  <tr><td>Temperature, ambient temperature, target temperature</td><td>probe</td><td>curTemperature, curAmbientTemperature, setParams[0].setTemperature</td></tr>
+  <tr><td>Battery, cooking state</td><td>probe</td><td>batteryValue, cookingState</td></tr>
+  <tr><td><b>Ready at</b> (time to target)</td><td>probe</td><td>computed: rise of the last minutes (linear fit), only while it rises and a target is set</td></tr>
+  <tr><td><b>Target reached</b> (binary sensor)</td><td>probe</td><td>temperature ≥ target</td></tr>
+  <tr><td>Event <code>typhur_target_reached</code></td><td>probe</td><td>fired one time when the probe reaches its target (for push / Echo automations)</td></tr>
+  <tr><td>Battery, Wi-Fi signal</td><td>base</td><td>batteryValue, wifiRssi</td></tr>
+</table></div>
+
+<div class="card warn"><p><b>Not in this version: set the target from HA.</b> The command to send a target to the thermometer is not known (the add-on also only reads). If we find the command later (for example by watching what the Typhur app sends), a number entity per probe can come in a next version.</p></div>
+
+<h2>5. Thuis dashboard</h2>
+<div class="card"><ul>
+  <li>On <b>Toestellen</b>: a card per Typhur with a thermometer drawing per probe, temperature against target, "klaar om …" and battery.</li>
+  <li>On <b>Thuis</b>, in the attention card: a probe that cooks ("Vlees: 54° van 57°, klaar om 19:40") and one that has reached its target.</li>
+</ul></div>
+
+<h2>6. Plan</h2>
+<div class="card"><ol>
+  <li><code>api.py</code>: signing, login, device list, broker address, certificate (no HA imports; tested).</li>
+  <li><code>parser.py</code>: status message → values per probe, °F → °C, time-to-target fit (tested).</li>
+  <li><code>cloud.py</code>: the AWS IoT connection (paho-mqtt in a thread, results to the HA loop), topic candidates, back-off.</li>
+  <li><code>config_flow.py</code>, <code>coordinator</code>-like hub in <code>__init__.py</code>, <code>sensor.py</code>, <code>binary_sensor.py</code>, translations nl/en.</li>
+  <li>Tests: unit tests plus HA tests with a fake cloud.</li>
+  <li>Install on Zutendaal; you add the integration with your Typhur login (you type it in HA, I never see it). Check that the stream works → route A done. If not → route B.</li>
+  <li>Thuis dashboard card. PRs.</li>
+</ol></div>
+</main>
+</body>
+</html>

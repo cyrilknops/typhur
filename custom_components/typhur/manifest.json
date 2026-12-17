@@ -1,0 +1,13 @@
+{
+  "domain": "typhur",
+  "name": "Typhur",
+  "codeowners": ["@cyrilknops"],
+  "config_flow": true,
+  "documentation": "https://github.com/cyrilknops/typhur",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/cyrilknops/typhur/issues",
+  "loggers": ["custom_components.typhur", "paho"],
+  "requirements": ["paho-mqtt>=1.6.1"],
+  "version": "2026.12.17"
+}
