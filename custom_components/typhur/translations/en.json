@@ -1,0 +1,76 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Typhur",
+        "description": "Log in with your Typhur account (as in the Typhur app). All data goes through the Typhur cloud.",
+        "data": {
+          "email": "E-mail",
+          "password": "Password",
+          "region": "Region",
+          "country": "Country code"
+        },
+        "data_description": {
+          "country": "ISO country code of your account, e.g. BE. A wrong code gives an empty device list."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Typhur",
+        "description": "The password of {email} no longer works. Give the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong e-mail or password.",
+      "cannot_connect": "Can not reach the Typhur cloud.",
+      "no_devices": "No devices on this account. Check the country code."
+    },
+    "abort": {
+      "already_configured": "This account is already added.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "eu": "Europe",
+        "us": "US, Canada, Australia"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Base battery"
+      },
+      "wifi_rssi": {
+        "name": "Wi-Fi signal"
+      },
+      "probe_temperature": {
+        "name": "{probe} temperature"
+      },
+      "probe_ambient": {
+        "name": "{probe} ambient temperature"
+      },
+      "probe_target": {
+        "name": "{probe} target temperature"
+      },
+      "probe_battery": {
+        "name": "{probe} battery"
+      },
+      "probe_state": {
+        "name": "{probe} state"
+      },
+      "probe_ready_at": {
+        "name": "{probe} ready at"
+      }
+    },
+    "binary_sensor": {
+      "probe_target_reached": {
+        "name": "{probe} target reached"
+      }
+    }
+  }
+}

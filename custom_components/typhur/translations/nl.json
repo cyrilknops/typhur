@@ -1,0 +1,76 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Typhur",
+        "description": "Log in met je Typhur-account (zoals in de Typhur-app). Alles loopt via de Typhur-cloud.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord",
+          "region": "Regio",
+          "country": "Landcode"
+        },
+        "data_description": {
+          "country": "ISO-landcode van je account, bv. BE. Een verkeerde code geeft een lege toestellenlijst."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Typhur",
+        "description": "Het wachtwoord van {email} werkt niet meer. Geef het nieuwe wachtwoord.",
+        "data": {
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-mail of wachtwoord klopt niet.",
+      "cannot_connect": "De Typhur-cloud is niet bereikbaar.",
+      "no_devices": "Geen toestellen op dit account. Kijk de landcode na."
+    },
+    "abort": {
+      "already_configured": "Dit account is al toegevoegd.",
+      "reauth_successful": "Opnieuw aangemeld."
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "eu": "Europa",
+        "us": "VS, Canada, Australië"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batterij basis"
+      },
+      "wifi_rssi": {
+        "name": "Wifi-signaal"
+      },
+      "probe_temperature": {
+        "name": "{probe} temperatuur"
+      },
+      "probe_ambient": {
+        "name": "{probe} omgevingstemperatuur"
+      },
+      "probe_target": {
+        "name": "{probe} doeltemperatuur"
+      },
+      "probe_battery": {
+        "name": "{probe} batterij"
+      },
+      "probe_state": {
+        "name": "{probe} status"
+      },
+      "probe_ready_at": {
+        "name": "{probe} klaar om"
+      }
+    },
+    "binary_sensor": {
+      "probe_target_reached": {
+        "name": "{probe} doel bereikt"
+      }
+    }
+  }
+}
